@@ -1,0 +1,75 @@
+# ¿Qué pasaría si España y Portugal se unieran en un solo país?
+# *palabra* = subtítulo en rojo. Cada escena se narra con la voz y dura lo que dura su frase.
+
+voz:
+  modelo: assets/voz/es-carlfm-x-low.onnx
+  velocidad: 0.85        # < 1 = más rápido
+
+inicio: {centro: [-20, 35], zoom: 2.0}   # mapamundi al empezar
+final: 0.6
+
+escenas:
+  - texto: "¿Qué pasaría si *España* y *Portugal*"
+    camara: {encuadrar: iberia, margen: 1.6, dur: 1.6}
+    acciones:
+      - {tipo: fronteras, paises: iberia, en: 0.6, dur: 0.9}
+
+  - texto: "se *unieran* en un solo país?"
+    acciones:
+      - {tipo: rellenar, paises: iberia, color: verde, desde: España, dur: 1.4}
+
+  - texto: "Juntos tendrían casi *sesenta millones* de habitantes"
+    camara: {encuadrar: iberia, margen: 2.1, dur: 1.2}
+    acciones:
+      - {tipo: emoji, emoji: musculo, lugar: [-11, 41], en: 0.4}
+      - {tipo: emoji, emoji: musculo, lugar: [4.5, 41.5], en: 0.6}
+
+  - texto: "y una de las *costas* más grandes de Europa."
+    acciones:
+      - {tipo: contorno, paises: iberia, dur: 1.0, visible: 0.8}
+
+  - texto: "Lo primero que harían sería mirar hacia *Francia*"
+    camara: {encuadrar: [España, Francia], margen: 1.4, dur: 1.0}
+    acciones:
+      - {tipo: bandera, pais: Francia, en: 0.5}
+
+  - texto: "pero Francia se *negaría* a cualquier acuerdo."
+    acciones:
+      - {tipo: emoji, emoji: prohibido, lugar: Francia, en: 0.2, visible: 1.6}
+
+  - texto: "Así que la nueva Iberia *enviaría* sus tropas"
+    acciones:
+      - {tipo: ficha, id: a, lugar: [-4, 40.5]}
+      - {tipo: ficha, id: b, lugar: [-7.8, 39.8], en: 0.2}
+      - {tipo: emoji, emoji: enfadado, lugar: [-3.5, 38], en: 0.3, crecer: 1.4, visible: 1.5}
+
+  - texto: "hacia los *Pirineos*."
+    acciones:
+      - {tipo: mover, id: a, lugar: [1.5, 43.4], dur: 1.0}
+      - {tipo: mover, id: b, lugar: [-1.2, 43.6], dur: 1.1}
+
+  - texto: "Francia pediría ayuda a *Alemania*"
+    camara: {encuadrar: [Francia, Alemania], margen: 1.35, dur: 1.0}
+    acciones:
+      - {tipo: bandera, pais: Alemania, en: 0.4}
+      - {tipo: linea, desde: Alemania, hasta: Francia, en: 0.9, dur: 0.8}
+
+  - texto: "y la guerra parecería *perdida*."
+    acciones:
+      - {tipo: ficha, id: de, lugar: Alemania, bandera: de, tamano: 110}
+      - {tipo: mover, id: de, lugar: [3.5, 47.5], en: 0.3, dur: 1.2}
+
+  - texto: "Hasta que, de la nada, *Italia*"
+    camara: {encuadrar: [Francia, Italia], margen: 1.3, dur: 0.9}
+    acciones:
+      - {tipo: bandera, pais: Italia, en: 0.4}
+      - {tipo: ficha, id: it, lugar: [12.5, 42.5], bandera: it, en: 0.8, tamano: 110}
+
+  - texto: "atacaría a Francia por la *espalda*."
+    acciones:
+      - {tipo: mover, id: it, lugar: [6.5, 44.5], dur: 1.0}
+      - {tipo: mover, id: a, lugar: [2.5, 45.5], dur: 1.0, en: 0.3}
+
+  - texto: "Francia *caería*."
+    acciones:
+      - {tipo: rellenar, paises: Francia, color: rojo, desde: [3, 44], dur: 1.0}
