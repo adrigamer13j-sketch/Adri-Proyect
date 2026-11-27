@@ -1,6 +1,6 @@
 # Generador de vídeos de mapas "¿Qué pasaría si...?"
 
-Crea Shorts/Reels/TikToks verticales (1080×1920, 30 fps) con el mismo formato que el vídeo analizado en `../analisis-video/ANALISIS.md`: un único plano continuo sobre un mapa, con la cámara siempre en movimiento, rellenos de color orgánicos, banderas recortadas con la forma de los países, fichas de soldado, emojis, líneas y subtítulos palabra a palabra con las palabras clave en rojo. Todo sale de un **guion en texto** y la voz se genera automáticamente.
+Crea Shorts/Reels/TikToks verticales (1080×1920, 30 fps) con el mismo formato que el vídeo analizado en `../analisis-video/ANALISIS.md`: un único plano continuo sobre un mapa, con la cámara siempre en movimiento, rellenos de color orgánicos, banderas recortadas con la forma de los países, fichas de soldado, emojis, líneas y subtítulos palabra a palabra con las palabras clave en rojo. Todo sale de un **guion en texto**. Por defecto el vídeo se genera **sin voz**, para que pongas tu locución después.
 
 ## Instalación (una vez)
 ```bash
@@ -16,10 +16,17 @@ python3 mapavideo.py guiones/ejemplo_iberia.yaml --fotograma 2,5,9,14 -o hoja.pn
 ```
 Al arrancar, el programa muestra cuánto dura el vídeo y en qué segundo empieza cada escena, para saber qué fotogramas revisar.
 
+Junto al vídeo genera dos archivos:
+- `*_locucion.txt`: el guion de lectura, con el hueco de tiempo exacto de cada frase (p. ej. `[0:02.46 - 0:04.92] (2.5 s) se unieran en un solo país?`). Grabas tu voz siguiéndolo y la colocas encima en CapCut o en tu editor.
+- `*.srt`: los subtítulos con sus tiempos, por si los necesitas en el editor. Los subtítulos ya van dibujados en el vídeo.
+
+**Para cuadrar el vídeo con tu voz:** si al grabar una frase te ocupa más o menos tiempo, pon `duracion: 3.4` (en segundos) en esa escena y vuelve a renderizar. Así el vídeo se ajusta exactamente a tu locución.
+
 ## Formato del guion (YAML)
 
 ```yaml
-voz: {modelo: assets/voz/es-carlfm-x-low.onnx, velocidad: 0.85}   # < 1 = habla más rápido
+ritmo: 2.6                                  # palabras por segundo (sin voz). El original va a ~2,6
+# voz: {modelo: assets/voz/es-carlfm-x-low.onnx, velocidad: 0.85}   # opcional: voz automática
 inicio: {centro: [-20, 35], zoom: 2.0}     # dónde empieza la cámara
 musica: musica.mp3                          # opcional, en la misma carpeta que el guion
 volumen_musica: 0.12                        # opcional
@@ -32,7 +39,7 @@ escenas:
       - {tipo: fronteras, paises: iberia, en: 0.6}
 ```
 
-- Cada **escena** es una frase. La voz la lee y la escena dura lo que tarda en decirla. Los subtítulos se reparten solos en bloques de 1 a 3 palabras.
+- Cada **escena** es una frase. Dura `nº de palabras / ritmo` segundos, salvo que pongas `duracion:` en ella. Los subtítulos se reparten solos en bloques de 1 a 3 palabras.
 - `en:` son los segundos desde el inicio de la escena en que empieza la acción (por defecto, 0). `dur:` es lo que tarda la animación.
 - Una escena sin texto, con `pausa: 1.5`, sirve de pausa.
 
@@ -73,7 +80,7 @@ Las capas se pintan en el orden en que ocurren, así que una acción posterior t
 - Termina con una sola palabra contundente y sin pantalla final, para que el vídeo enlace en bucle.
 
 ## Limitaciones actuales
-- La voz es una TTS offline (Piper, voz `carlfm`). Es entendible pero suena robótica. Si quieres una voz más natural, se puede cambiar por otro modelo de Piper o por tu propia locución.
-- El tiempo de cada subtítulo se reparte según la longitud de las palabras, no según la voz real. Va bien sincronizado, pero no es exacto al milisegundo.
+- La voz automática opcional (Piper, voz `carlfm`) suena robótica. Lo pensado es que pongas tu propia locución.
+- Dentro de cada frase, el tiempo de cada subtítulo se reparte según la longitud de las palabras. Si lees a ritmo constante cuadra bien, pero no es exacto al milisegundo.
 - El relieve del mapa base es procedural (una imitación del relieve). Las costas y fronteras sí son reales (Natural Earth, dominio público).
 - La cámara no da la vuelta por el meridiano 180 (el Pacífico partido en dos lados).

@@ -1,9 +1,9 @@
 # ¿Qué pasaría si España y Portugal se unieran en un solo país?
 # *palabra* = subtítulo en rojo. Cada escena se narra con la voz y dura lo que dura su frase.
 
-voz:
-  modelo: assets/voz/es-carlfm-x-low.onnx
-  velocidad: 0.85        # < 1 = más rápido
+# Sin voz: cada escena dura (nº de palabras / ritmo). Usa "duracion: 3.2" en una escena para fijarla a mano.
+ritmo: 2.6               # palabras por segundo (el vídeo original va a ~2,6)
+# voz: {modelo: assets/voz/es-carlfm-x-low.onnx, velocidad: 0.85}   # descomenta para voz automática
 
 inicio: {centro: [-20, 35], zoom: 2.0}   # mapamundi al empezar
 final: 0.6

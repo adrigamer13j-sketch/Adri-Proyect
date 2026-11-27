@@ -338,28 +338,42 @@ class Guion:
     def __init__(self, path, geo, fps):
         self.cfg = yaml.safe_load(open(path, encoding="utf-8"))
         self.geo, self.fps = geo, fps
-        cfg = self.cfg; voz = cfg.get("voz", {})
-        modelo = os.path.join(ROOT, voz.get("modelo", "assets/voz/es-carlfm-x-low.onnx"))
-        vel = float(voz.get("velocidad", 0.8))
-        wavdir = os.path.join(CACHE, "voz"); os.makedirs(wavdir, exist_ok=True)
-        sr = json.load(open(modelo + ".json"))["audio"]["sample_rate"]
+        cfg = self.cfg; voz = cfg.get("voz") or {}
+        self.con_voz = voz is True or (isinstance(voz, dict) and bool(voz) and voz.get("activar", True))
+        if voz is True: voz = {}
+        ritmo = float(cfg.get("ritmo", 2.6))  # palabras por segundo sin voz (el original va a ~2,6)
+        if self.con_voz:
+            modelo = os.path.join(ROOT, voz.get("modelo", "assets/voz/es-carlfm-x-low.onnx"))
+            vel = float(voz.get("velocidad", 0.8))
+            wavdir = os.path.join(CACHE, "voz"); os.makedirs(wavdir, exist_ok=True)
+            sr = json.load(open(modelo + ".json"))["audio"]["sample_rate"]
+        else:
+            sr = 16000
         audio, t = [], 0.0
         self.inicios = []
+        self.escenas_t = []
         self.eventos, self.camaras, self.subs = [], [], []
         ini = cfg.get("inicio", {"centro": [0, 20], "zoom": 1.0})
         self.cam0 = self._cam_target(ini)
         for i, esc in enumerate(cfg["escenas"]):
             texto = esc.get("texto", "")
             self.inicios.append(t)
-            if texto.strip():
+            if "duracion" in esc:
+                dur = float(esc["duracion"]); a = None
+            elif not texto.strip():
+                dur = float(esc.get("pausa", 1.0)); a = None
+            elif self.con_voz:
                 limpio = texto.replace("*", "")
                 key = hashlib.md5(f"{limpio}|{modelo}|{vel}".encode()).hexdigest()[:16]
                 a, sr = sintetizar(limpio, modelo, vel, os.path.join(wavdir, f"{key}.wav"))
+                dur = len(a) / sr
             else:
-                a = np.zeros(int(sr * float(esc.get("pausa", 1.0))), np.int16)
-            dur = max(len(a) / sr, float(esc.get("duracion_min", 0)))
-            if len(a) / sr < dur: a = np.concatenate([a, np.zeros(int((dur - len(a) / sr) * sr), np.int16)])
+                a = None; dur = len(texto.split()) / ritmo + 0.15
+            dur = max(dur, float(esc.get("duracion_min", 0)))
+            if a is None: a = np.zeros(int(dur * sr), np.int16)
+            elif len(a) / sr < dur: a = np.concatenate([a, np.zeros(int((dur - len(a) / sr) * sr), np.int16)])
             audio.append(a)
+            self.escenas_t.append((t, t + dur, texto.replace("*", "")))
             if texto.strip():
                 chunks = trocear(texto); wts = [sum(len(w) for w, _ in c) + 3 for c in chunks]
                 acc = t
@@ -697,6 +711,22 @@ def subtitulo(chunk):
 def _work(i):
     return render(i / G["fps"]).tobytes()
 
+def _ts(t, srt=True):
+    h, r = divmod(t, 3600); m, sec = divmod(r, 60)
+    return f"{int(h):02d}:{int(m):02d}:{sec:06.3f}".replace(".", ",") if srt else f"{int(m)}:{sec:05.2f}"
+
+def escribir_tiempos(g, salida):
+    """Guarda los subtítulos (.srt) y un guion de locución con los tiempos de cada frase."""
+    base = os.path.splitext(salida)[0]
+    with open(base + ".srt", "w", encoding="utf-8") as f:
+        for i, (a, b, c) in enumerate(g.subs, 1):
+            f.write(f"{i}\n{_ts(a)} --> {_ts(b)}\n{' '.join(w for w, _ in c).upper()}\n\n")
+    with open(base + "_locucion.txt", "w", encoding="utf-8") as f:
+        f.write(f"Guion de locución: lee cada frase en su hueco. Duración total: {g.duracion:.1f} s\n\n")
+        for a, b, txt in g.escenas_t:
+            if txt.strip(): f.write(f"[{_ts(a, False)} - {_ts(b, False)}]  ({b - a:.1f} s)  {txt}\n")
+    print("Tiempos guardados en", base + ".srt", "y", base + "_locucion.txt", flush=True)
+
 # --------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
@@ -707,7 +737,7 @@ def main():
     args = ap.parse_args()
     escala, fps = (0.5, 15) if args.rapido else (1.0, 30)
     geo = Geo(); tex = texturas(geo)
-    print("Preparando guion y voz...", flush=True)
+    print("Preparando guion...", flush=True)
     g = Guion(args.guion, geo, fps)
     print(f"Duración: {g.duracion:.1f} s | escenas empiezan en:",
           ", ".join(f"{a:.1f}" for a in g.inicios), flush=True)
@@ -725,21 +755,30 @@ def main():
                 sheet.paste(im, ((i % cols) * tw, (i // cols) * th))
             sheet.save(args.salida)
         print("Guardado", args.salida); return
-    tmp_wav = os.path.join(CACHE, "_audio.wav")
-    with wave.open(tmp_wav, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(g.sr); w.writeframes(g.audio.tobytes())
+    escribir_tiempos(g, args.salida)
     n = int(g.duracion * fps)
-    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
-           "-i", "-", "-i", tmp_wav]
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-"]
     musica = g.cfg.get("musica")
-    if musica:
-        cmd += ["-stream_loop", "-1", "-i", os.path.join(os.path.dirname(os.path.abspath(args.guion)), musica)]
-        af = (f"[2:a]volume={float(g.cfg.get('volumen_musica', 0.12))}[m];[1:a][m]amix=inputs=2:duration=first,"
-              "loudnorm=I=-14:LRA=3:TP=-1.5[a]")
+    ruta_m = musica and os.path.join(os.path.dirname(os.path.abspath(args.guion)), musica)
+    vol = float(g.cfg.get("volumen_musica", 0.12))
+    if g.con_voz:
+        tmp_wav = os.path.join(CACHE, "_audio.wav")
+        with wave.open(tmp_wav, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(g.sr); w.writeframes(g.audio.tobytes())
+        cmd += ["-i", tmp_wav]
+        if musica:
+            cmd += ["-stream_loop", "-1", "-i", ruta_m]
+            af = f"[2:a]volume={vol}[m];[1:a][m]amix=inputs=2:duration=first,loudnorm=I=-14:LRA=3:TP=-1.5[a]"
+        else:
+            af = "[1:a]loudnorm=I=-14:LRA=3:TP=-1.5[a]"
+        cmd += ["-filter_complex", af, "-map", "0:v", "-map", "[a]"]
+    elif musica:
+        cmd += ["-stream_loop", "-1", "-i", ruta_m, "-filter_complex", f"[1:a]volume={vol}[a]", "-map", "0:v", "-map", "[a]"]
     else:
-        af = "[1:a]loudnorm=I=-14:LRA=3:TP=-1.5[a]"
-    cmd += ["-filter_complex", af, "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "medium",
-            "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest",
+        cmd += ["-an"]
+    if g.con_voz or musica:
+        cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest"]
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-t", f"{g.duracion:.3f}",
             "-movflags", "+faststart", args.salida]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     print(f"Renderizando {n} fotogramas ({W}x{H} @ {fps} fps, {g.duracion:.1f} s)...", flush=True)
