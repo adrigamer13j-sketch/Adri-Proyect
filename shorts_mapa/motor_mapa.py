@@ -160,7 +160,7 @@ class Mundo:
     # --- mapas base (color y gris), con caché
     def _base(self):
         clave = f"{self.lon0}_{self.lon1}_{self.lat0}_{self.lat1}_{self.k}"
-        rc, rg, rt, rl = (os.path.join(CACHE, f"{n}_{clave}.png") for n in ("color", "gris", "tierra", "lum"))
+        rc, rg, rt, rl = (os.path.join(CACHE, f"{n}_{clave}.png") for n in ("color4", "antiguo4", "tierra", "lum"))
         if not all(os.path.exists(r) for r in (rc, rg, rt, rl)):
             if not os.path.exists(BLUEMARBLE):
                 subprocess.run(["curl", "-sfL", "-m", "600", "-o", BLUEMARBLE, URL_BLUEMARBLE], check=True)
@@ -172,25 +172,26 @@ class Mundo:
             col = bm.crop(caja).resize((self.w, self.h), Image.LANCZOS)
             tierra = self._mascara_tierra()
             a = np.asarray(col, np.float32) / 255
-            # color: un poco más saturado y contrastado, mar azul marino
+            # nieve y zonas muy claras: se bajan para que el mapa no tenga tanto blanco
+            lum0 = a.mean(2, keepdims=True)
+            a = np.where(lum0 > 0.5, a * (0.5 + (lum0 - 0.5) * 0.22) / np.maximum(lum0, 1e-3), a)
+            # color realista: algo más de saturación y contraste, mar azul profundo
             g = a.mean(2, keepdims=True)
-            a = np.clip(g + (a - g) * 1.15, 0, 1)
-            a = np.clip((a - 0.5) * 1.08 + 0.52, 0, 1)
+            a = np.clip(g + (a - g) * 1.12, 0, 1)
+            a = np.clip((a - 0.5) * 1.06 + 0.49, 0, 1)
             Image.fromarray((a * 255).astype(np.uint8)).save(rc)
-            # gris: relieve marcado (paso alto de la luminancia) y mar azul claro
+            # antiguo: el mismo satélite, más apagado y cálido (como un mapa viejo), sin fronteras modernas
             lum = np.asarray(col.convert("L"), np.float32) / 255
             bl = np.asarray(Image.fromarray((lum * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(18)),
                             np.float32) / 255
             rel = np.clip(0.80 + (lum - bl) * 3.2 + (lum - 0.35) * 0.18, 0.45, 0.98)
-            gr = np.stack([rel * 236, rel * 238, rel * 242], 2)
-            yy = np.linspace(0, 1, self.h)[:, None]
-            mar = np.stack([168 + 0 * yy, 194 + 6 * yy, 220 + 4 * yy], 2) * np.ones((1, self.w, 1))
+            g = a.mean(2, keepdims=True)
+            v = g + (a - g) * 0.55
+            v = v * np.array([1.06, 0.98, 0.84], np.float32)[None, None, :] + np.array([0.02, 0.01, 0.0])[None, None, :]
             t3 = (tierra[:, :, None] > 0)
-            gris = np.where(t3, gr, mar)
-            # costa: sombra suave hacia el mar
-            costa = np.asarray(Image.fromarray(tierra * 255).filter(ImageFilter.GaussianBlur(5)), np.float32) / 255
-            gris = np.where(t3, gris, gris * (1 - 0.12 * costa[:, :, None]))
-            Image.fromarray(np.clip(gris, 0, 255).astype(np.uint8)).save(rg)
+            mar = a * np.array([0.78, 0.86, 0.95], np.float32)[None, None, :]
+            ant = np.where(t3, v * 0.95, mar)
+            Image.fromarray((np.clip(ant, 0, 1) * 255).astype(np.uint8)).save(rg)
             Image.fromarray(tierra * 255).save(rt)
             Image.fromarray((np.clip(np.where(tierra > 0, rel, 0.8), 0, 1) * 255).astype(np.uint8)).save(rl)
         self.color = np.asarray(Image.open(rc).convert("RGB"))
@@ -746,7 +747,7 @@ class Video:
             k = np.clip((p * 1.6 - rz * 0.6) / 0.15, 0, 1)[:, :, None]
             base = otra * (1 - k) + base * k
         if act == "color" or (p < 1 and prev == "color"):
-            fr = m.fronteras[sl][:, :, None] * (0.55 if act == "color" else 0.55 * (1 - p))
+            fr = m.fronteras[sl][:, :, None] * (0.30 if act == "color" else 0.30 * (1 - p))
             base = base * (1 - fr) + 255 * fr
         lum = m.lum[sl][:, :, None]
         hh, ww = base.shape[:2]
@@ -765,8 +766,8 @@ class Video:
                 for (c, a) in col:
                     if c is None:
                         continue
-                    alfa = (a * mask)[:, :, None] * 0.86
-                    tinte = np.array(c, np.float32)[None, None, :] * (0.55 + 0.62 * lum)
+                    alfa = (a * mask)[:, :, None] * 0.74
+                    tinte = np.array(c, np.float32)[None, None, :] * (0.30 + 0.80 * lum)
                     base = base * (1 - alfa) + tinte * alfa
                 # borde claro de la zona
                 if cov:
@@ -774,7 +775,7 @@ class Video:
                     borde = np.zeros_like(mk)
                     borde[1:, :] += np.abs(mk[1:, :] - mk[:-1, :])
                     borde[:, 1:] += np.abs(mk[:, 1:] - mk[:, :-1])
-                    bb = (np.clip(borde, 0, 1) * cov * 0.55)[:, :, None]
+                    bb = (np.clip(borde, 0, 1) * cov * 0.35)[:, :, None]
                     base = base * (1 - bb) + 255 * bb
         im = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
         # región exacta de la vista dentro del recorte
