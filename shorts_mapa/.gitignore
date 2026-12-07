@@ -1,0 +1,6 @@
+assets/cache/
+*/prueba/
+*/fotos/viejas/
+*.mp4
+*.log
+__pycache__/
