@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Descargar Short Lotería</title>
-<meta name="claude:search" content="Página para descargar en el móvil un Short vertical de historia sobre el origen de la Lotería de Navidad, en 1080p original. Muestra una vista previa del vídeo y un botón grande de descarga con barra de progreso. Es una página de descarga de vídeo, tipo enlace de transferencia de archivos.">
+<meta name="claude:search" content="Página para descargar en el móvil un Short vertical de historia sobre el origen de la Lotería de Navidad, en 1080p original. Muestra una vista previa del vídeo, un botón grande de descarga con barra de progreso y un apartado para subir el audio de la narración. Es una página de descarga de vídeo, tipo enlace de transferencia de archivos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +35,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .aviso{margin-top:22px;background:light-dark(#fff3c4,#3a2f12);border-left:5px solid var(--gold);padding:12px 14px;border-radius:8px;font-size:15px}
 h2{font-size:20px;font-weight:900;margin:28px 0 8px}
 ol{padding-left:22px;margin:0}li{margin:6px 0}
+.subir{display:flex;align-items:center;justify-content:center;min-height:64px;border-radius:14px;border:3px dashed var(--red);color:var(--red);font-weight:900;font-size:18px;cursor:pointer;background:var(--card)}
+.subir:focus-within{outline:3px solid var(--gold)}
 @media (prefers-reduced-motion:reduce){.barra i{transition:none}}
 </style>
 </head>
@@ -62,6 +64,13 @@ ol{padding-left:22px;margin:0}li{margin:6px 0}
 <li>Selecciona el vídeo de la galería y usa su <b>calidad original</b>.</li>
 <li>Idioma del vídeo: <b>Español (España)</b>.</li>
 </ol>
+
+<h2>Sube aquí la voz de ElevenLabs</h2>
+<p class="sub" style="margin:0 0 8px">Elige el MP3 desde Archivos. Se sube a esta página y yo lo recojo para hacer la versión final.</p>
+<label class="subir" for="voz">Elegir el MP3 de la voz</label>
+<input id="voz" type="file" accept="audio/*,.mp3,.m4a,.wav" hidden>
+<div class="barra" id="barra2"><i id="relleno2"></i></div>
+<p id="estado2" role="status"></p>
 </main>
 <script>
 {
@@ -93,6 +102,31 @@ btn.addEventListener("click",async()=>{
     est.textContent=(e&&MENSAJES[e.code])||("No se pudo descargar"+(e&&e.message?": "+e.message:"")+". Vuelve a intentarlo.");
   }
   btn.disabled=false;
+});
+}
+
+{
+const inp=document.getElementById("voz"),est=document.getElementById("estado2"),barra=document.getElementById("barra2"),rel=document.getElementById("relleno2");
+const TROZO=700000;
+inp.addEventListener("change",async()=>{
+  const f=inp.files&&inp.files[0];if(!f)return;
+  est.textContent="Preparando "+f.name+"…";
+  try{
+    const as=await window.claude?.use?.("assets");
+    if(!as){est.textContent="La subida no está disponible aquí. Abre esta página en claude.ai desde el navegador.";return;}
+    const buf=new Uint8Array(await f.arrayBuffer());
+    let b64="";for(let i=0;i<buf.length;i+=32768)b64+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));
+    b64=btoa(b64);
+    const n=Math.ceil(b64.length/TROZO),id=Date.now();
+    barra.style.display="block";
+    for(let k=0;k<n;k++){
+      const txt="VOZ "+id+" "+(k+1)+"/"+n+" "+f.name.replace(/\s+/g,"_")+"\n"+b64.slice(k*TROZO,(k+1)*TROZO);
+      await as.upload(new Blob([txt],{type:"text/plain"}));
+      rel.style.width=((k+1)/n*100)+"%";est.textContent="Subiendo… "+(k+1)+" de "+n;
+    }
+    est.textContent="¡Voz subida! ("+(buf.length/1048576).toFixed(1)+" MB). Escríbeme en el chat «ya está» y hago la versión final.";
+  }catch(e){est.textContent="No se pudo subir"+(e&&e.message?": "+e.message:"")+". Vuelve a intentarlo.";}
+  inp.value="";
 });
 }
 </script>
