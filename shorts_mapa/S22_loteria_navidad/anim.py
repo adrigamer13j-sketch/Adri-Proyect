@@ -154,7 +154,7 @@ V.add(Rotulo("NACE EN UNA GUERRA", T["guerra"] + 0.1, T["1808"] - 0.1, 450, 86, 
       Flecha(T["1808"] + 0.5, T["1812"] + 0.5, (-1.8, 43.6), (-4.5, 40.4), AMARILLO, -0.1, 0.8))
 esp.pintar(T["1808"] + 0.3, "ESP", AZUL, 3.2, "crece", (-0.5, 43.3))
 V.add(Anyo("1812", T["1812"], T["acaba"] - 0.1),
-      Etiqueta("OCUPADA POR FRANCIA", T["1812"] + 0.5, T["menos"] - 0.1, (-3.4, 40.6), "pastilla", AZUL, 34),
+      Etiqueta("OCUPADA POR FRANCIA", T["1812"] + 0.5, T["menos"] - 0.1, (-3.6, 39.3), "pastilla", AZUL, 34),
       Chispas(T["1808"] + 0.4, T["menos"], (-3.0, 40.6), 4.0, (255, 140, 60), 70, seed=4))
 V.add(Rotulo("MENOS CÁDIZ", T["menos"] + 0.5, T["cortes"] - 0.1, 450, 110, AMARILLO),
       Chincheta(T["menos"] + 0.4, T["acaba"] - 0.1, CADIZ),
@@ -232,5 +232,5 @@ if __name__ == "__main__":
             V.fotograma(float(s)).save(os.path.join(AQUI, "prueba", f"f_{float(s):06.1f}.jpg"), quality=88)
         print({k: round(v, 1) for k, v in T.items()}, "dur", round(FIN, 1))
     else:
-        render(os.path.abspath(__file__), V, os.path.join(AQUI, "S22_loteria_navidad_preview.mp4"),
+        render(os.path.abspath(__file__), V, os.path.join(AQUI, "S22_loteria_navidad.mp4" if os.path.exists(VOZ) else "S22_loteria_navidad_preview.mp4"),
                voz=VOZ if os.path.exists(VOZ) else None)
