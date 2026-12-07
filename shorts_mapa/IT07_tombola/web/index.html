@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargar Short Tombola</title>
+<meta name="claude:search" content="Página para descargar en el móvil un Short vertical de historia sobre el origen de la tombola de Navidad, en 1080p original. Muestra una vista previa del vídeo y un botón grande de descarga con barra de progreso. Es una página de descarga de vídeo, tipo enlace de transferencia de archivos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directo y práctico, para usar con una mano en el móvil
+   IDEA: un décimo de lotería: papel con número grande y sello rojo
+   PICTURE: el propio vídeo vertical, grande, arriba
+   COLOUR and TYPE: rojo lotería #c81e23, papel crema / noche marrón oscura, Montserrat como los rótulos del canal
+   LAYOUT: una columna: título, vídeo, botón, pasos para subir */
+:root{color-scheme:light dark;--bg:light-dark(#f6ecd2,#1b1410);--card:light-dark(#fffaf0,#2a1f19);--ink:light-dark(#2a1f19,#f6ecd2);--soft:light-dark(#6b5a48,#c9b79c);--red:#c81e23;--gold:#e0a81e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:clamp(20px,4vw,40px) 16px 48px}
+.sello{display:inline-block;background:var(--red);color:#fff;font-weight:900;font-size:13px;padding:4px 12px;border-radius:999px}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:900;margin:12px 0 6px;text-wrap:balance}
+.sub{color:var(--soft);margin:0 0 20px}
+.decimo{background:var(--card);border:3px solid var(--red);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(60,20,10,.18)}
+video{display:block;width:100%;max-height:70vh;aspect-ratio:9/16;background:#000;border-radius:10px;object-fit:contain}
+.info{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-top:12px;font-weight:800;font-size:14px;color:var(--soft)}
+.info b{color:var(--ink)}
+button{appearance:none;border:0;width:100%;min-height:64px;margin-top:18px;border-radius:14px;background:var(--red);color:#fff;font:900 20px Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 0 #8c1216}
+button:active{transform:translateY(3px);box-shadow:0 3px 0 #8c1216}
+button:disabled{opacity:.7;cursor:default}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.barra{height:12px;border-radius:99px;background:light-dark(#e8dcc0,#3a2d24);margin-top:14px;overflow:hidden;display:none}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .2s}
+#estado{min-height:1.5em;margin:10px 0 0;font-weight:600;text-align:center}
+.aviso{margin-top:22px;background:light-dark(#fff3c4,#3a2f12);border-left:5px solid var(--gold);padding:12px 14px;border-radius:8px;font-size:15px}
+h2{font-size:20px;font-weight:900;margin:28px 0 8px}
+ol{padding-left:22px;margin:0}li{margin:6px 0}
+.x_subir{display:flex;align-items:center;justify-content:center;min-height:64px;border-radius:14px;border:3px dashed var(--red);color:var(--red);font-weight:900;font-size:18px;cursor:pointer;background:var(--card)}
+.subir:focus-within{outline:3px solid var(--gold)}
+@media (prefers-reduced-motion:reduce){.barra i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<span class="sello">IT07 · STORIA DISEGNATA</span>
+<h1>Da dove viene la tombola di Natale?</h1>
+<p class="sub">Versión final con voz italiana. Descarga el original en 1080p y súbelo desde el móvil.</p>
+
+<div class="decimo">
+<video src="vista_final.mp4" controls playsinline preload="metadata"></video>
+<div class="info"><span>Resolución <b>1080 × 1920</b></span><span>Duración <b>1:30</b></span><span>Tamaño <b>50 MB</b></span></div>
+</div>
+
+<button id="bajar" type="button">Descargar vídeo 1080p</button>
+<div class="barra" id="barra"><i id="relleno"></i></div>
+<p id="estado" role="status"></p>
+
+<div class="aviso">La vista previa de arriba es una copia ligera para verla rápido. El botón descarga el <b>original en 1080p</b>, que es el que hay que subir a YouTube.</div>
+
+<h2>Para subirlo desde el móvil</h2>
+<ol>
+<li>Pulsa el botón y acepta guardar el archivo. En iPhone, elige «Guardar vídeo» en el menú de compartir.</li>
+<li>Abre la app de YouTube, pulsa <b>+</b> y elige <b>Short</b>.</li>
+<li>Selecciona el vídeo de la galería y usa su <b>calidad original</b>.</li>
+<li>Idioma del vídeo: <b>Italiano</b>.</li>
+</ol>
+
+</main>
+<script>
+{
+const PARTES=["final0.mp4","final1.mp4"],TOTAL=52281005,NOMBRE="IT07_tombola_1080p.mp4";
+const btn=document.getElementById("bajar"),est=document.getElementById("estado"),barra=document.getElementById("barra"),rel=document.getElementById("relleno");
+let blob=null,dl=null;
+const mb=n=>(n/1048576).toFixed(1)+" MB";
+async function juntar(){
+  barra.style.display="block";let hecho=0;const trozos=[];
+  for(const p of PARTES){
+    const r=await fetch(p);if(!r.ok)throw new Error("No se pudo cargar "+p);
+    const lector=r.body.getReader();
+    for(;;){const {done,value}=await lector.read();if(done)break;trozos.push(value);hecho+=value.length;
+      rel.style.width=Math.min(100,hecho/TOTAL*100)+"%";est.textContent="Preparando el vídeo… "+mb(hecho)+" de "+mb(TOTAL);}
+  }
+  return new Blob(trozos,{type:"video/mp4"});
+}
+const MENSAJES={declined:"Has cancelado la descarga. Pulsa otra vez cuando quieras.",rate_limited:"Espera unos segundos y vuelve a pulsar.",host_unavailable:"Esta app no puede guardar archivos. Abre esta página en el navegador (Chrome o Safari) e inténtalo ahí.",too_large:"El archivo es demasiado grande para esta app. Abre la página en el navegador."};
+btn.addEventListener("click",async()=>{
+  btn.disabled=true;
+  try{
+    if(!dl)dl=await window.claude?.use?.("downloads");
+    if(!dl){est.textContent="La descarga no está disponible aquí. Abre esta página en claude.ai desde el navegador del móvil.";btn.disabled=false;return;}
+    if(!blob){blob=await juntar();est.textContent="Vídeo listo ("+mb(blob.size)+"). Pulsa otra vez para guardarlo.";btn.textContent="Guardar vídeo en el móvil";btn.disabled=false;return;}
+    est.textContent="Confirma la descarga…";
+    await dl.save({filename:NOMBRE,data:blob});
+    est.textContent="¡Guardado! Ya puedes subirlo desde YouTube.";
+  }catch(e){
+    est.textContent=(e&&MENSAJES[e.code])||("No se pudo descargar"+(e&&e.message?": "+e.message:"")+". Vuelve a intentarlo.");
+  }
+  btn.disabled=false;
+});
+}
+
+</script>
+</body>
+</html>
